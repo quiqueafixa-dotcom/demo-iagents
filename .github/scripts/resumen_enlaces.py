@@ -9,6 +9,10 @@ import sys
 from pathlib import Path
 
 
+def clean_path(source: str) -> str:
+    return source.replace("\\", "/").replace("/workspace/", "").lstrip("./")
+
+
 def status_text(entry: dict) -> str:
     status = entry.get("status") or {}
     if isinstance(status, dict):
@@ -27,7 +31,7 @@ def main() -> int:
         for entry in entries:
             broken.append(
                 {
-                    "file": source.replace("/workspace/", "").lstrip("./"),
+                    "file": clean_path(source),
                     "url": entry.get("url", ""),
                     "status": status_text(entry),
                     "line": (entry.get("span") or {}).get("line"),
@@ -37,7 +41,7 @@ def main() -> int:
         for entry in entries:
             broken.append(
                 {
-                    "file": source.replace("/workspace/", "").lstrip("./"),
+                    "file": clean_path(source),
                     "url": entry.get("url", ""),
                     "status": "Tiempo de espera agotado",
                     "line": (entry.get("span") or {}).get("line"),
@@ -48,7 +52,7 @@ def main() -> int:
         "## Comprobación de enlaces",
         "",
         "Se revisan los enlaces internos de las páginas HTML, los subdominios de iAgents Digital y los enlaces externos principales.",
-        "LinkedIn, Facebook, Instagram y WhatsApp (`wa.me`) se omiten porque suelen bloquear comprobaciones automáticas.",
+        "LinkedIn, Facebook, Instagram, X/Twitter y WhatsApp (`wa.me`) se omiten porque suelen bloquear comprobaciones automáticas.",
         "",
         f"- Enlaces revisados: **{report.get('total', 0)}**",
         f"- Enlaces únicos: **{report.get('unique', 0)}**",

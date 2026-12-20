@@ -30,10 +30,20 @@ def load_json(path: Path, default):
 
 
 def relpath(file_path: str) -> str:
+    path = Path(file_path)
+    workspace = os.environ.get("GITHUB_WORKSPACE")
+    candidates = [Path.cwd()]
+    if workspace:
+        candidates.append(Path(workspace))
+    for root in candidates:
+        try:
+            return path.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            continue
     marker = "/workspace/"
     if marker in file_path:
         return file_path.split(marker, 1)[1]
-    return Path(file_path).name if file_path.startswith("/") else file_path
+    return path.as_posix().lstrip("./")
 
 
 def main() -> int:

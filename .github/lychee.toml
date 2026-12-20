@@ -11,6 +11,7 @@ exclude = [
   '^https?://(www\.)?linkedin\.com',
   '^https?://([a-z0-9-]+\.)?facebook\.com',
   '^https?://(www\.)?instagram\.com',
+  '^https?://(www\.)?(x|twitter)\.com',
   '^https?://(www\.)?wa\.me',
   '^mailto:',
   '^tel:',
