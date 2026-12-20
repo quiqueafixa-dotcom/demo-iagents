@@ -1,0 +1,19 @@
+# Configuración del comprobador de enlaces.
+# Se excluyen redes que bloquean bots de forma habitual para evitar falsos positivos.
+include_fragments = "anchor-only"
+no_progress = true
+max_concurrency = 8
+timeout = 20
+max_retries = 2
+retry_wait_time = 2
+accept = ["200..=299"]
+exclude = [
+  '^https?://(www\.)?linkedin\.com',
+  '^https?://([a-z0-9-]+\.)?facebook\.com',
+  '^https?://(www\.)?instagram\.com',
+  '^https?://(www\.)?wa\.me',
+  '^mailto:',
+  '^tel:',
+  '^data:',
+  '^javascript:',
+]
