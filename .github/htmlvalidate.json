@@ -1,0 +1,10 @@
+{
+  "$schema": "https://html-validate.org/schemas/config.json",
+  "extends": ["html-validate:standard", "html-validate:document"],
+  "rules": {
+    "require-sri": "off",
+    "heading-level": "warn",
+    "input-missing-label": "warn",
+    "valid-autocomplete": "warn"
+  }
+}

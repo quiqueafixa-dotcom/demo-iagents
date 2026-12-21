@@ -1,0 +1,143 @@
+name: Salud técnica de la web
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Lunes a las 07:00 UTC
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: salud-web-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  html:
+    name: Validar HTML y metadatos
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Validar HTML
+        id: htmlvalidate
+        continue-on-error: true
+        run: |
+          set +e
+          npx --yes html-validate@11.30.0 \
+            --config .github/htmlvalidate.json \
+            --formatter json \
+            $(find . -name '*.html' -not -path './.git/*' -not -path './.github/*') \
+            > html-validate.json
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Comprobar metadatos básicos
+        id: metadata
+        continue-on-error: true
+        run: python3 .github/scripts/comprobar_metadatos.py metadatos.json
+
+      - name: Publicar resumen en español
+        id: resumen
+        if: always()
+        run: python3 .github/scripts/resumen_html.py html-validate.json metadatos.json resumen-html.md
+
+      - name: Guardar informe HTML
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-html
+          path: |
+            html-validate.json
+            metadatos.json
+            resumen-html.md
+          if-no-files-found: warn
+
+      - name: Marcar el trabajo si hay errores
+        if: steps.htmlvalidate.outputs.exit_code != '0' || steps.metadata.outcome == 'failure' || steps.resumen.outcome == 'failure'
+        run: |
+          echo "La validación de HTML o metadatos ha encontrado errores. Revisa el resumen de esta ejecución."
+          exit 1
+
+  enlaces:
+    name: Comprobar enlaces rotos
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Revisar enlaces
+        id: lychee
+        continue-on-error: true
+        uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          fail: false
+          failIfEmpty: false
+          checkbox: false
+          jobSummary: false
+          format: json
+          output: lychee-report.json
+          args: >-
+            --config .github/lychee.toml
+            --root-dir ${{ github.workspace }}
+            --verbose
+            './**/*.html'
+
+      - name: Publicar resumen en español
+        id: resumen
+        if: always()
+        run: python3 .github/scripts/resumen_enlaces.py lychee-report.json resumen-enlaces.md
+
+      - name: Guardar informe de enlaces
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-enlaces
+          path: |
+            lychee-report.json
+            resumen-enlaces.md
+          if-no-files-found: warn
+
+      - name: Marcar el trabajo si hay enlaces rotos
+        if: steps.lychee.outputs.exit_code != '0' || steps.resumen.outcome == 'failure'
+        run: |
+          echo "Se han encontrado enlaces rotos o la comprobación no ha podido terminar. Revisa el resumen."
+          exit 1
+
+  lighthouse:
+    name: Auditoría Lighthouse
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Ejecutar Lighthouse en local
+        run: python3 .github/scripts/ejecutar_lighthouse.py
+
+      - name: Guardar informe Lighthouse
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-lighthouse
+          path: lighthouse-report/
+          if-no-files-found: warn
